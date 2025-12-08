@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# task file lvm/tasks/30_itclvm_create_lvs.yml
+- name: Logical Volumes are present
+  community.general.lvol:
+    vg: "{{ item.0.vgname }}"
+    lv: "{{ item.1.lv_name}}"
+    size: "{{ item.1.lv_size | default('100%VG') }}"
+    shrink: "{{ item.1.lv_shrink | default(omit) }}"
+    opts: "{{ item.1.opts | default(omit) }}"
+    snapshot: "{{ item.1.lv_snapshot | default(omit) }}"
+    thinpool: "{{ item.1.lv_thinpool | default(omit) }}"
+    active: "{{ item.1.lv_active | default(true) }}"
+    state: "{{ item.1.lv_state | default('present') }}"
+  loop: "{{ itclvm_groups | subelements('lvs', skip_missing=True)}}"
+  loop_control:
+    label: "{{ item.0.vgname }}, {{ item.1.lv_name}}"

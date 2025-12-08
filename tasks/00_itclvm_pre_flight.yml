@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# task file lvm/tasks/00_itclvm_pre_flight.yml
+- name: Gather device facts if serial discovery is required
+  ansible.builtin.setup:
+    gather_subset:
+      - hardware
+  when:
+    - ansible_facts.devices is undefined
+    - itclvm_groups | map(attribute='pvs') | flatten | select('search', 'discover') | list | length > 0
+
+- name: Package lvm2 package is installed
+  ansible.builtin.package:
+    name: lvm2
+    state: present
+  when: itclvm_install_lvm2 | bool

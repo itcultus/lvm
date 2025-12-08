@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+galaxy_info:
+  author: Peter Tselios
+  description: >
+    Create and manage LVM Volume Groups and Logical Volumes, including formatting
+    and mounting of filesystems.
+  company: ITCultus LTD
+
+  license: GPL-3.0-only
+
+  min_ansible_version: "2.12"
+
+  galaxy_tags:
+    - lvm
+    - storage
+    - volume
+    - filesystem
+    - linux
+
+dependencies: []

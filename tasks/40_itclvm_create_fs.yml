@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# task file lvm/tasks/40_itclvm_create_fs.yml
+- name: Filesystems on LVs are present
+  community.general.filesystem:
+    fstype: "{{ item.1.lv_fs | default('xfs') }}"
+    dev: "/dev/{{ item.0.vgname }}/{{ item.1.lv_name}}"
+    opts: "{{ item.1.lv_fs_opts | default(omit) }}"
+    resizefs: "{{ item.1.lv_fs_resize | default('no') }}"
+  when: item.1.create_fs | default(true) | bool
+  loop: "{{ query('subelements', itclvm_groups, 'lvs', {'skip_missing': True}) }}"
+  loop_control:
+    label: "{{ item.0.vgname }}, {{ item.1.lv_name}}"

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+- name: Map disk serial numbers to identifiers for discovery PVs
+  ansible.builtin.set_fact:
+    __disk_dev: >
+      {{ __disk_dev | default([]) +
+         [
+           {
+             'key': item.1,
+             'value': hostvars[inventory_hostname].ansible_facts.devices
+                      | dict2items
+                      | selectattr('value.links.ids', 'defined')
+                      | select('match', '.*' + item.1.split(',')[1] + '.*')
+                      | map(attribute='key')
+                      | first
+           }
+         ]
+      }}
+  loop: "{{ query('subelements', itclvm_groups | selectattr('pvs', 'search', 'discover') | list, 'pvs') }}"
+  when: item.1 is search('discover')
+  loop_control:
+    label: "Serial: {{ item.1.split(',')[1] | default(item.1) }}"
+
+- name: Prepare working list of VGs and replace serial numbers with device names
+  ansible.builtin.set_fact:
+    __itclvm_working_groups: |
+      {% set ns = namespace(groups_json=itclvm_groups | to_json) %}
+      {% for disk in __disk_dev | default([]) %}
+      {%   set ns.groups_json = ns.groups_json | regex_replace(disk.key, '/dev/' + disk.value) %}
+      {% endfor %}
+      {{ ns.groups_json | from_json }}

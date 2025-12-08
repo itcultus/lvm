@@ -1,0 +1,117 @@
+= Define Serial Numbers on Virtual Machines
+Peter Tselios
+:doctype: article
+:icons: font
+:toc: left
+
+== Why We Need Unique Disk Identifiers
+
+In Linux, device names like `/dev/sda` or `/dev/vdb` can change between boots or after hardware changes.
+To reliably manage storage (especially for LVM), disks must be **uniquely identified**.
+Using serial numbers ensures that LVs are always created on the correct physical or virtual disk.
+
+== How to Define Serial Numbers
+
+=== Libvirt / QEMU
+
+For plain libvirt virtual machines:
+
+<code>
+# Assign a unique serial in the disk definition
+<disk type='file' device='disk'>
+  <driver name='qemu' type='qcow2'/>
+  <source file='/var/lib/libvirt/images/vm1_disk1.qcow2'/>
+  <target dev='vdb' bus='virtio'/>
+  <serial>DISK_SERIAL_001</serial>
+</disk>
+</code>
+
+=== VMware
+
+In VMWare, you can enable the usage of UUIDs per disks (the equivalent of serials
+if you perform the following on a power-off VM:
+
+1. Right-click the virtual machine -> Edit Settings.
+2. VM Options -> Advanced.
+3. _Configuration Parameters_ -> _Edit Configuration_ -> **Add parameter**
+    a. Key: `disk.EnableUUID`
+    b. Value: TRUE.
+4. OK -> Save -> Power On
+
+If you create VMs using Ansible and the `community.vmware.vmware_guest`, you can enable disk
+UUIDs with `advanced_settings`:
+
+<code>
+- name: Create VM with disk UUIDs
+  community.vmware.vmware_guest:
+    hostname: vcenter.example.com
+    username: administrator@vsphere.local
+    password: "{{ vcenter_password }}"
+    validate_certs: no
+    name: test-vm
+    template: vm_template
+    datacenter: DC1
+    folder: VMs
+    hardware:
+      memory_mb: 4096
+      num_cpus: 2
+      disks:
+        - size_gb: 20
+          type: thin
+          datastore: datastore1
+    advanced_settings:
+      - key: "disk.EnableUUID"
+        value: "TRUE"
+</code>
+
+=== OpenShift Virtualization / KubeVirt
+
+When defining PersistentVolumes using KubeVirt, you can assign serials using
+annotations or by setting the PVC name in the VM disk spec.
+
+<code>
+spec:
+  domain:
+    devices:
+      disks:
+        - name: disk1
+          disk:
+            bus: virtio
+          serial: DISK_SERIAL_001
+</code>
+
+=== Proxmox
+
+=== Proxmox VE (Manual disk serial assignment via QEMU config)
+
+It is possible to assign a stable serial (or WWN) to a virtual disk under Proxmox by manually editing the disk definition
+— so the guest OS sees a persistent identifier under `/dev/disk/by-id/`.
+This is **not** currently supported via any Ansible module for Proxmox, so manual or scripted configuration is required.
+
+Based on Proxmox forum discussion (Unique device ID for virtual hard disks?):
+Add `serial=` (and optionally `wwn=`) to the disk specification:
+
+<code>
+scsi0: local:vm-100-disk-0,size=8G,serial=myserialnumber11444,wwn=0x5566777788888888
+</code>
+
+After starting the VM, inside the guest you should see disk links like:
+
+<code>
+/dev/disk/by-id/scsi-5566777788888888
+/dev/disk/by-id/wwn-0x5566777788888888
+</code>
+
+Important considerations:
+
+* This method works only when manually editing the VM config or using CLI commands — not via the official `proxmox_kvm` or other Ansible modules (as of now).
+* The “serial” field may be limited in length (commonly max 20 characters for some disk types). :contentReference[oaicite:5]{index=5}
+* If you clone or replicate VMs, you must ensure serials remain unique to avoid collisions.
+
+If you use this method together with the `discover,SERIAL` feature in the LVM role, you get stable, unique disk identification in the guest OS — similar to using real physical disks.
+
+== Summary
+
+- Unique serial numbers allow the LVM role to **discover the correct disk reliably**.
+- Using this method ensures **idempotency** and avoids accidental LV creation on the wrong disk.
+- Works across Linux hosts, virtualized environments, and hybrid setups.

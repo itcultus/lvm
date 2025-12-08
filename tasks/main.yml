@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# tasks file for LVM
+
+- name: Pre-flight
+  ansible.builtin.import_tasks: 00_itclvm_pre_flight.yml
+
+- name: LVM are defined
+  ansible.builtin.import_tasks: 10_itclvm_discover_devices.yml
+
+- name: Volume Groups are created
+  ansible.builtin.import_tasks: 20_itclvm_create_vgs.yml
+
+- name: Logical Volumes are created
+  ansible.builtin.import_tasks: 30_itclvm_create_lvs.yml
+
+- name: Filesystems are created
+  ansible.builtin.import_tasks: 40_itclvm_create_fs.yml
+
+- name: Logical Volumes mounted and in /etc/fstab
+  ansible.builtin.import_tasks: 50_itclvm_mount_lv.yml

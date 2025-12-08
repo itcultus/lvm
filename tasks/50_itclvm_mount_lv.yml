@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# task file lvm/tasks/50_itclvm_mount_lv.yml
+- name: Ensure the mount point exist
+  ansible.builtin.file:
+    path: "{{ item.1.lv_mpoint}}"
+    state: directory
+    owner: "{{ item.1.lv_mpoint_owner | default('root') }}"
+    group: "{{ item.1.lv_mpoint_group | default('root') }}"
+    mode: "{{ item.1.lv_mpoint_perm| default('0755') }}"
+  when: item.1.lv_mpoint is defined
+  loop: "{{ query('subelements', itclvm_groups, 'lvs', {'skip_missing': True}) }}"
+  loop_control:
+    label: "{{ item.1.lv_mpoint | default(item.0.vgname ~ item.1.lv_name | default('no-lv')) }}"
+
+- name: Get the UUID of the FS
+  ansible.builtin.command:
+    cmd: blkid -s UUID -o value /dev/mapper/{{ item.0.vgname }}-{{ item.1.lv_name }}
+  register: __blkids
+  failed_when:
+    - __blkids.rc != 0
+    - __blkids.rc != 2
+  changed_when: false
+  loop: "{{ query('subelements', itclvm_groups, 'lvs', {'skip_missing': True}) }}"
+  when:
+    - item.1.lv_mpoint is defined
+    - item.1.lv_filesystem is defined
+    - item.1.fstab | default(true) | bool
+  loop_control:
+    label: "{{ item.0.vgname }}/{{ item.1.lv_name }}"
+
+- name: LVs are mounted and in /etc/fstab
+  ansible.posix.mount:
+    path: "{{ item.0.1.lv_mpoint }}"
+    src: "{{ __src }}"
+    fstype: "{{ item.0.1.lv_filesystem }}"
+    opts: "{{ item.0.1.lv_mpoint_opts | default('defaults') }}"
+    dump: "{{ item.0.1.lv_mpoint_dump | default(omit) }}"
+    passno: "{{ item.0.1.passno | default(omit) }}"
+    state: mounted
+    backup: "{{ itclvm_backup_fstab | default(false) }}"
+  vars:
+    __src: >-
+      {{ 'UUID='+item.1.stdout if item.1.stdout | length > 0 else
+        '/dev/mapper/'+item.0.0.vgname+'-'+item.0.1.lv_name
+      }}
+  loop: "{{ query('subelements', itclvm_groups, 'lvs', {'skip_missing': True}) | zip(__blkids.results) | list }}"
+  when:
+    - item.0.1.lv_mpoint is defined
+    - item.0.1.lv_filesystem is defined
+    - item.0.1.fstab | default(true) | bool
+    - not item.1.skipped | default(false)
+  loop_control:
+    label: "{{ item.0.0.vgname }}/{{ item.0.1.lv_name }}"

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# defaults file for configure_LVM
+# # Main variables file
+
+# # List of dictionaries with information about the PV, VG and LV that will
+# # be managed from the role. This is an example with all supported keys.
+# # For more information on the keys, please refer to the
+# # https://docs.ansible.com/ansible/latest/modules/lvol_module.html#lvol-module
+# # In the example we have the default values for the optional attributes (marked with * in the comments)
+itclvm_groups: []
+  # - vgname: MyVGName                               # Name of the VG
+    # pesize: 4                                      # * PE Size of the VG
+    # state: present                                 # * State of the VG (present or absent)
+    # vg_options:                                    # * Extra options for the VG. Default: ommit
+    # pvs:
+      # - "discover,HDD_SERIAL_NUMBER"               # The PV that we will use. Use 'discover,HDD_SERIAL_NUMBER to discover the device,
+      # - sdb                                        # or the device identifier (sda, vda etc). You may combine them.
+      # - sdc
+    # lvs:
+      # - lv_name: MyLVName                          # Name of the LV
+        # lv_size: '100%VG'                          # Size of the LV. Values are those accepted by lvcreate
+        # lv_state: present                          # * State of the LV (present or absent)
+        # lv_shrink: no                              # * Shrink the the LV if it's present and with size larger than the set one
+        # lv_opts: -r 16                             # * Extra options for the LV
+        # lv_snapshot: snap1                         # * Snapshot name
+        # lv_thinpool: poolname                      # * Create a thin pool with this name
+        # lv_active: yes                             # * Activate/Deactivate a LV
+        # lv_filesystem: xfs                         # * The FS of the LV. Ommit this entry if you don't want to format it.
+        # lv_mount: yes                              # Mount the FS.
+        # lv_mpoint: '/var/lib/libvirt/extradisks'   # Mount point for the new LV/FS. Leave it empty in order not to mount the LV
+        # lv_mpoint_perm: '0755'                     # Permissions for the Mount point
+        # lv_mpoint_owner: 'root'
+        # lv_mpoint_group: 'root'
+        # lv_mpoint_opts: ''                         # Mount options
+
+# Install packages
+itclvm_install_lvm2: false

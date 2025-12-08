@@ -5,7 +5,7 @@ extends: default
 rules:
   # Basic YAML formatting rules
   line-length:
-    max: 160    # Recommended for readability
+    max: 160 # Recommended for readability
 
   # Require indentation to be consistent with 2 spaces (Ansible standard)
   indentation:
@@ -18,8 +18,8 @@ rules:
   # Enforce best practices in key names and values
   truthy:
     allowed-values:
-      - 'true'
-      - 'false'
+      - "true"
+      - "false"
     check-keys: true
 
   # Check for consistent key ordering and clear structure

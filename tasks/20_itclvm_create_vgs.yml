@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# task file lvm/tasks/20_itclvm_create_vgs.yml
+- name: Volume groups are present
+  community.general.lvg:
+    vg: "{{ item.vgname }}"
+    pesize: "{{ item.vg_options.pesize | default(omit) }}"
+    pvs: "{{ item.pvs | map('regex_replace', '^([^/])', '/dev/\\1') | join(',') }}"
+    state: "{{ item.vg_options.state | default('present') }}"
+    vg_options: "{{ item.vg_options.vg_options | default(omit) }}"
+  loop: "{{ __itclvm_working_groups }}"
+  loop_control:
+    label: "{{ item.vgname }}"
